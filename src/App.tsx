@@ -39,7 +39,7 @@ import { DailyLog, DayProgress, WorkoutDay, HspuLog, DayMindsetReviews, WholeLif
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, User } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "./firebase";
-import HeroPanel from "./Hero";
+import DayHeader from "./DayHeader";
 
 const getEstTodayString = (): string => {
   const d = new Date();
@@ -1350,8 +1350,8 @@ export default function App() {
               transition={{ duration: 0.2 }}
               className="space-y-6"
             >
-              {/* Hero home */}
-              <HeroPanel dayProgress={dayProgress} todayKey={getEstTodayString()} />
+              {/* Greeting, quote, and today's schedule */}
+              <DayHeader todayKey={getEstTodayString()} />
 
               <button
                 onClick={() => setShowCalendar(v => !v)}
