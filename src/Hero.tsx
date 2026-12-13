@@ -56,7 +56,8 @@ const readJson = <T,>(key: string, fallback: T): T => {
 export const computeHero = (
   dayProgress: DayProgress,
   chests: Record<string, ChestRecord>,
-  upgrades: Record<StatKey, number>
+  upgrades: Record<StatKey, number>,
+  startAtZero: boolean = false
 ) => {
   let earned = 0;
   const statXP: Record<StatKey, number> = { spirit: 0, vitality: 0, mind: 0 };
@@ -80,10 +81,11 @@ export const computeHero = (
     spent += UPGRADE_BASE_COST * (n * (n + 1)) / 2;
   });
 
-  const characterLevel = 1 + Math.floor(earned / GRACE_PER_CHARACTER_LEVEL);
+  const base = startAtZero ? 0 : 1;
+  const characterLevel = base + Math.floor(earned / GRACE_PER_CHARACTER_LEVEL);
   const statLevels = (Object.keys(STATS) as StatKey[]).reduce((acc, k) => {
     acc[k] = {
-      level: 1 + Math.floor(statXP[k] / STAT_XP_PER_LEVEL) + (upgrades[k] || 0),
+      level: base + Math.floor(statXP[k] / STAT_XP_PER_LEVEL) + (upgrades[k] || 0),
       progress: (statXP[k] % STAT_XP_PER_LEVEL) / STAT_XP_PER_LEVEL,
       nextCost: UPGRADE_BASE_COST * ((upgrades[k] || 0) + 1),
     };
