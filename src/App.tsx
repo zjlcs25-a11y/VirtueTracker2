@@ -41,7 +41,7 @@ import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "./firebase";
 import DayHeader from "./DayHeader";
 import SundayPlanner, { PLANNER_DISMISS_KEY } from "./SundayPlanner";
-import { localDateKey } from "./Hero";
+import { localDateKey, getDayType } from "./Hero";
 
 const getEstTodayString = (): string => {
   const d = new Date();
@@ -100,25 +100,41 @@ export default function App() {
   });
 
   // Editable workout schedule - starts from the default program, fully user-editable from here on
-  const [customWorkouts, setCustomWorkouts] = useState<WorkoutDay[]>(() => safeReadJson<WorkoutDay[]>("vt_custom_workouts", DEFAULT_WORKOUTS));
+  const [customWorkouts, setCustomWorkouts] = useState<WorkoutDay[]>(() => {
+    const saved = safeReadJson<WorkoutDay[]>("vt_custom_workouts", DEFAULT_WORKOUTS);
+    const OLD_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const NEW_NAMES = ["Monday", "Tuesday", "Friday", "Saturday", "Sunday"];
+    return saved.map((w, i) => (OLD_NAMES[i] && w.dayName === OLD_NAMES[i] ? { ...w, dayName: NEW_NAMES[i] } : w));
+  });
   useEffect(() => {
     localStorage.setItem("vt_custom_workouts", JSON.stringify(customWorkouts));
   }, [customWorkouts]);
 
   // Which schedule day applies to a given date - chosen manually, not locked to the calendar weekday
   const [workoutDaySelections, setWorkoutDaySelections] = useState<Record<string, number>>(() => safeReadJson<Record<string, number>>("vt_workout_day_selections", {}));
-  const getDefaultWorkoutIndexForDate = (dateString: string): number => {
+  // Old default (Mon-Fri = sessions 1-5, weekend = rest). Stored values equal to this are treated as defaults.
+  const oldWorkoutDefault = (dateString: string): number => {
     const day = new Date(`${dateString}T12:00:00`).getDay();
     return day === 0 || day === 6 ? -1 : day - 1;
   };
-  useEffect(() => {
-    if (workoutDaySelections[selectedDate] === undefined) {
-      setWorkoutDaySelections(prev => ({
-        ...prev,
-        [selectedDate]: getDefaultWorkoutIndexForDate(selectedDate)
-      }));
+  // New default: the work days of the week, in order (Mon to Sun), fill the workout sessions.
+  // Off and Sabbath days get no workout.
+  const getDefaultWorkoutIndexForDate = (dateString: string): number => {
+    if (getDayType(dateString) !== "work") return -1;
+    const [y, m, d] = dateString.split("-").map(Number);
+    const monIdx = (new Date(y, m - 1, d).getDay() + 6) % 7;
+    let rank = 0;
+    for (let i = 0; i < monIdx; i++) {
+      const k = localDateKey(new Date(y, m - 1, d - monIdx + i));
+      if (getDayType(k) === "work") rank++;
     }
-  }, [selectedDate, workoutDaySelections]);
+    return rank < customWorkouts.length ? rank : -1;
+  };
+  const resolveWorkoutIndex = (dateString: string): number => {
+    const stored = workoutDaySelections[dateString];
+    if (stored === undefined || stored === oldWorkoutDefault(dateString)) return getDefaultWorkoutIndexForDate(dateString);
+    return stored;
+  };
   useEffect(() => {
     localStorage.setItem("vt_workout_day_selections", JSON.stringify(workoutDaySelections));
   }, [workoutDaySelections]);
@@ -380,7 +396,8 @@ export default function App() {
 
   // Default to the selected date's local weekday when no explicit workout day has been chosen yet.
   // This keeps the 10-Week Mass tab aligned with the machine's local time settings instead of falling back to Rest.
-  const currentWorkoutDayIndex = workoutDaySelections[selectedDate] ?? getDefaultWorkoutIndexForDate(selectedDate);
+  const currentWorkoutDayIndex = resolveWorkoutIndex(selectedDate);
+  const selectedDayType = getDayType(selectedDate);
 
   const isWorkoutTabLocked = isLocked;
 
@@ -1560,13 +1577,17 @@ export default function App() {
                     </div>
                     <div>
                       <span className="text-xs font-semibold text-emerald-400 uppercase tracking-widest font-mono">
-                        WEEKEND REST DAY
+                        {selectedDayType === "sabbath" ? "SABBATH" : selectedDayType === "off" ? "OFF DAY" : "REST DAY"}
                       </span>
                       <h2 className="text-2xl md:text-3xl font-display font-bold text-white mt-2">
-                        Recover & Grow
+                        {selectedDayType === "sabbath" ? "Rest & Worship" : selectedDayType === "off" ? "Walk & Recover" : "Recover & Grow"}
                       </h2>
                       <p className="text-sm text-slate-400 mt-2">
-                        Rest is just as critical as training for optimal protein synthesis and muscular hypertrophy. Focus on active recovery and fueling your body.
+                        {selectedDayType === "sabbath"
+                          ? "Worship, rest, and time with family. No training today."
+                          : selectedDayType === "off"
+                          ? "Get outside for an easy walk at a relaxed pace. Keep it light."
+                          : "Rest is just as critical as training for optimal protein synthesis and muscular hypertrophy. Focus on active recovery and fueling your body."}
                       </p>
                     </div>
 

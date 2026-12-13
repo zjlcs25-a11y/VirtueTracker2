@@ -43,7 +43,7 @@ export const DEFAULT_WORKOUTS: WorkoutDay[] = [
     ]
   },
   {
-    dayName: "Wednesday",
+    dayName: "Friday",
     focusTitle: "Chest & Triceps",
     exercises: [
       { id: "wed_squat", name: "Machine Squat", sets: 5, reps: "10, 8, 8, 6, 4 Reps", defaultWeight: 135, weight: 135, completedSets: [false, false, false, false, false], supersetAfter: true },
@@ -61,7 +61,7 @@ export const DEFAULT_WORKOUTS: WorkoutDay[] = [
     ]
   },
   {
-    dayName: "Thursday",
+    dayName: "Saturday",
     focusTitle: "Back & Biceps",
     exercises: [
       { id: "thu_leg_ext", name: "Leg Extension", sets: 3, reps: "12 Reps", defaultWeight: 80, weight: 80, completedSets: [false, false, false] },
@@ -81,7 +81,7 @@ export const DEFAULT_WORKOUTS: WorkoutDay[] = [
     ]
   },
   {
-    dayName: "Friday",
+    dayName: "Sunday",
     focusTitle: "Chest & Triceps",
     exercises: [
       { id: "fri_squat", name: "Machine Squat", sets: 5, reps: "10, 8, 8, 6, 4 Reps", defaultWeight: 135, weight: 135, completedSets: [false, false, false, false, false], supersetAfter: true },
