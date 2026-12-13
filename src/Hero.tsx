@@ -3,8 +3,8 @@ import { Shield, Sparkles, Swords, Gift, Lock, ArrowUpCircle } from "lucide-reac
 import { DayProgress } from "./types";
 
 // ---------- Settings you can change ----------
-// Weekdays that count as work days (0 = Sunday ... 6 = Saturday). Mon-Fri by default.
-export const WORK_WEEKDAYS = [1, 2, 3, 4, 5];
+// Weekdays that count as work days (0 = Sunday ... 6 = Saturday).
+export const WORK_WEEKDAYS = [0, 1, 2, 5, 6]; // Sun, Mon, Tue, Fri, Sat. Wed and Thu are off days.
 export const WAKE_VIRTUE = "Wake Up 5 AM (Work Day)";
 export const BIBLE_VIRTUE = "Bible Reading";
 

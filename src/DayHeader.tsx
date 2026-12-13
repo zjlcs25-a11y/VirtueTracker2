@@ -1,4 +1,4 @@
-import { Sunrise, Sparkles, Shirt, Coffee, Car, Briefcase } from "lucide-react";
+import { Sunrise, Sparkles, Shirt, Coffee, Car, Briefcase, Dumbbell, Moon } from "lucide-react";
 import { isWorkDay } from "./Hero";
 
 const QUOTES: { text: string; source: string }[] = [
@@ -22,18 +22,36 @@ const dayOfYear = (d: Date) => {
   return Math.floor((d.getTime() - start.getTime()) / 86400000);
 };
 
-const SCHEDULE: { time: string; title: string; detail?: string; icon: any }[] = [
+const MORNING: { time: string; title: string; icon: any }[] = [
   { time: "5:00 – 5:30 AM", title: "Wake up", icon: Sunrise },
   { time: "Morning", title: "Morning prayers", icon: Sparkles },
   { time: "Morning", title: "Get ready for the day", icon: Shirt },
-  {
-    time: "Breakfast",
-    title: "Yogurt with Grape-Nuts, a protein shake, or breakfast at First Watch",
-    icon: Coffee,
-  },
+  { time: "Breakfast", title: "Yogurt with Grape-Nuts, a protein shake, or breakfast at First Watch", icon: Coffee },
   { time: "5:30 – 7:00 AM", title: "Leave for work", icon: Car },
-  { time: "Until 3:00 PM", title: "Work at First Watch", icon: Briefcase },
 ];
+
+const WORK: { time: string; title: string; icon: any }[] = [
+  { time: "Until 3:00 PM", title: "Work at First Watch", icon: Briefcase },
+  { time: "By 3:30 PM", title: "Gym", icon: Dumbbell },
+];
+
+const EVENING: string[] = ["Read for 30 minutes", "Journal", "Eat dinner", "Skincare routine"];
+
+// Off-day labels for the two fixed days off each week (Wed = walk, Thu = Sabbath).
+const OFF_DAY_LABEL: Record<number, string> = {
+  3: "Walk day. Get outside at an easy pace.",
+  4: "Sabbath. Worship, rest, and family. Nothing to train.",
+};
+
+const TimelineItem = ({ time, title, Icon }: { time: string; title: string; Icon: any }) => (
+  <li className="ml-6">
+    <span className="absolute -left-[13px] flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 border border-emerald-500/50">
+      <Icon className="w-3.5 h-3.5 text-emerald-400" />
+    </span>
+    <p className="text-xs font-mono text-emerald-400/80">{time}</p>
+    <p className="text-slate-100 font-medium mt-0.5">{title}</p>
+  </li>
+);
 
 export default function DayHeader({ todayKey }: { todayKey: string }) {
   const now = new Date();
@@ -41,6 +59,7 @@ export default function DayHeader({ todayKey }: { todayKey: string }) {
   const quote = QUOTES[dayOfYear(now) % QUOTES.length];
   const [y, m, d] = todayKey.split("-").map(Number);
   const workDay = isWorkDay(todayKey);
+  const weekday = new Date(y, m - 1, d).getDay();
   const dateLabel = new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   return (
@@ -60,22 +79,21 @@ export default function DayHeader({ todayKey }: { todayKey: string }) {
         <h3 className="text-lg font-bold font-display text-white">Today's Schedule</h3>
         {workDay ? (
           <ol className="mt-5 relative border-l border-slate-800 ml-3 space-y-5">
-            {SCHEDULE.map((item, i) => {
-              const Icon = item.icon;
-              return (
-                <li key={i} className="ml-6">
-                  <span className="absolute -left-[13px] flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 border border-emerald-500/50">
-                    <Icon className="w-3.5 h-3.5 text-emerald-400" />
-                  </span>
-                  <p className="text-xs font-mono text-emerald-400/80">{item.time}</p>
-                  <p className="text-slate-100 font-medium mt-0.5">{item.title}</p>
-                </li>
-              );
-            })}
+            {MORNING.map((item, i) => <TimelineItem key={`m${i}`} time={item.time} title={item.title} Icon={item.icon} />)}
+            {WORK.map((item, i) => <TimelineItem key={`w${i}`} time={item.time} title={item.title} Icon={item.icon} />)}
+            <TimelineItem key="evening" time="5:00 – 10:00 PM" title="Evening" Icon={Moon} />
           </ol>
         ) : (
-          <p className="mt-3 text-sm text-slate-400">No work schedule today.</p>
+          <div className="mt-3">
+            <p className="text-sm text-slate-300">{OFF_DAY_LABEL[weekday] ?? "Day off."}</p>
+            <ol className="mt-5 relative border-l border-slate-800 ml-3 space-y-5">
+              <TimelineItem time="5:00 – 10:00 PM" title="Evening" Icon={Moon} />
+            </ol>
+          </div>
         )}
+        <ul className="mt-4 ml-9 space-y-1.5 text-sm text-slate-300 list-disc pl-4">
+          {EVENING.map(e => <li key={e}>{e}</li>)}
+        </ul>
       </div>
     </div>
   );
