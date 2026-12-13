@@ -43,6 +43,9 @@ import DayHeader from "./DayHeader";
 import SundayPlanner, { PLANNER_DISMISS_KEY } from "./SundayPlanner";
 import { localDateKey, getDayType } from "./Hero";
 
+// Session 1-5 always map to these days (work days fill in order). Labels never depend on stored names.
+const SESSION_DAY_NAMES = ["Monday", "Tuesday", "Friday", "Saturday", "Sunday"];
+
 const getEstTodayString = (): string => {
   const d = new Date();
   const yyyy = d.getFullYear();
@@ -112,6 +115,9 @@ export default function App() {
 
   // Which schedule day applies to a given date - chosen manually, not locked to the calendar weekday
   const [workoutDaySelections, setWorkoutDaySelections] = useState<Record<string, number>>(() => safeReadJson<Record<string, number>>("vt_workout_day_selections", {}));
+  // The picker is locked to today's plan. Unlocking applies to today only and resets at midnight.
+  const [workoutUnlockDate, setWorkoutUnlockDate] = useState<string | null>(null);
+  const pickerLocked = selectedDate !== todayDate || workoutUnlockDate !== todayDate;
   // Old default (Mon-Fri = sessions 1-5, weekend = rest). Stored values equal to this are treated as defaults.
   const oldWorkoutDefault = (dateString: string): number => {
     const day = new Date(`${dateString}T12:00:00`).getDay();
@@ -132,6 +138,10 @@ export default function App() {
   };
   const resolveWorkoutIndex = (dateString: string): number => {
     const stored = workoutDaySelections[dateString];
+    if (dateString === getEstTodayString()) {
+      if (workoutUnlockDate === dateString && stored !== undefined) return stored;
+      return getDefaultWorkoutIndexForDate(dateString);
+    }
     if (stored === undefined || stored === oldWorkoutDefault(dateString)) return getDefaultWorkoutIndexForDate(dateString);
     return stored;
   };
@@ -1524,41 +1534,63 @@ export default function App() {
               transition={{ duration: 0.2 }}
               className="space-y-6"
             >
-              {/* Workout Day Picker - choose which schedule day applies today, independent of the calendar weekday */}
+              {/* Workout Day Picker: locked to today's plan. Unlocking changes only the workout, and resets at midnight. */}
               <div className="flex flex-col items-center gap-2 max-w-2xl mx-auto">
+                <button
+                  onClick={() => {
+                    const todayStr = getEstTodayString();
+                    if (pickerLocked) {
+                      setWorkoutUnlockDate(todayStr);
+                    } else {
+                      setWorkoutUnlockDate(null);
+                      setWorkoutDaySelections(prev => {
+                        const next = { ...prev };
+                        delete next[todayStr];
+                        return next;
+                      });
+                    }
+                  }}
+                  disabled={isLocked}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-mono border transition ${
+                    pickerLocked ? "border-slate-700 text-slate-400 hover:text-slate-200" : "border-amber-400/50 text-amber-300"
+                  }`}
+                >
+                  {pickerLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  {pickerLocked ? "Locked to today's plan. Tap to change this workout." : "Unlocked for today only. Tap to lock again."}
+                </button>
                 <div className="flex flex-wrap justify-center gap-1.5 p-1 bg-slate-950/60 rounded-2xl border border-slate-800/80 w-full">
                   {customWorkouts.map((wd, idx) => {
                     const isSelected = currentWorkoutDayIndex === idx;
                     return (
                       <button
                         key={idx}
-                        onClick={() => !isLocked && setWorkoutDaySelections(prev => ({ ...prev, [selectedDate]: idx }))}
-                        disabled={isLocked}
+                        onClick={() => !pickerLocked && setWorkoutDaySelections(prev => ({ ...prev, [selectedDate]: idx }))}
+                        disabled={pickerLocked}
                         title={wd.focusTitle}
                         className={`flex-1 min-w-[76px] py-2.5 px-2 text-center rounded-xl font-medium text-xs transition-all ${
                           isSelected
                             ? "bg-emerald-600 text-white shadow-lg font-bold"
                             : "bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-slate-800/60"
-                        } ${isLocked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                        } ${pickerLocked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                       >
-                        {wd.dayName || `Day ${idx + 1}`}
+                        {SESSION_DAY_NAMES[idx] ?? wd.dayName ?? `Day ${idx + 1}`}
                       </button>
                     );
                   })}
                   <button
-                    onClick={() => !isLocked && setWorkoutDaySelections(prev => ({ ...prev, [selectedDate]: -1 }))}
-                    disabled={isLocked}
+                    onClick={() => !pickerLocked && setWorkoutDaySelections(prev => ({ ...prev, [selectedDate]: -1 }))}
+                    disabled={pickerLocked}
                     className={`flex-1 min-w-[76px] py-2.5 px-2 text-center rounded-xl font-medium text-xs transition-all ${
                       currentWorkoutDayIndex === -1
                         ? "bg-slate-700 text-white shadow-lg font-bold"
                         : "bg-slate-900/40 text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-slate-800/60"
-                    } ${isLocked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                    } ${pickerLocked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                   >
                     Rest
                   </button>
                 </div>
                 <p className="text-[10px] text-slate-500 font-mono flex items-center gap-1 uppercase tracking-wider text-center">
-                  {isLocked ? (
+                  {pickerLocked ? (
                     <>
                       <Lock className="w-3 h-3 text-slate-500" /> Viewing {new Date(selectedDate + "T12:00:00").toLocaleDateString("en-US", { weekday: 'long', month: 'short', day: 'numeric' })} (read-only)
                     </>
@@ -1635,7 +1667,7 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                     <div>
                       <span className="text-xs font-semibold text-emerald-400 uppercase tracking-widest font-mono">
-                        {customWorkouts[currentWorkoutDayIndex].dayName}
+                        {SESSION_DAY_NAMES[currentWorkoutDayIndex] ?? customWorkouts[currentWorkoutDayIndex].dayName}
                       </span>
                       <h2 className="text-xl md:text-2xl font-display font-bold text-white mt-1">
                         {customWorkouts[currentWorkoutDayIndex].focusTitle}
