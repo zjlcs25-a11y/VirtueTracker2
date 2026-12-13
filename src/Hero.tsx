@@ -35,10 +35,33 @@ const CHEST_REWARDS = [
 export interface ChestRecord { label: string; grace: number }
 
 // ---------- Helpers ----------
-export const isWorkDay = (dateKey: string): boolean => {
+// Day types: work, off (walk), or sabbath. Each date uses its saved override if there is one,
+// otherwise the default week: Wed = off, Thu = Sabbath, every other day = work.
+export type DayType = "work" | "off" | "sabbath";
+export const DAY_TYPES_KEY = "vt_day_types";
+
+// Local calendar date as YYYY-MM-DD (never UTC, so evenings stay on today).
+export const localDateKey = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export const defaultDayType = (dateKey: string): DayType => {
   const [y, m, d] = dateKey.split("-").map(Number);
-  return WORK_WEEKDAYS.includes(new Date(y, m - 1, d).getDay());
+  const dow = new Date(y, m - 1, d).getDay();
+  if (dow === 3) return "off";
+  if (dow === 4) return "sabbath";
+  return "work";
 };
+
+export const getDayType = (dateKey: string): DayType => {
+  try {
+    const overrides = JSON.parse(localStorage.getItem(DAY_TYPES_KEY) || "{}") as Record<string, DayType>;
+    return overrides[dateKey] ?? defaultDayType(dateKey);
+  } catch {
+    return defaultDayType(dateKey);
+  }
+};
+
+export const isWorkDay = (dateKey: string): boolean => getDayType(dateKey) === "work";
 
 export const requiredCore = (dateKey: string): string[] =>
   CORE_VIRTUES.filter(v => v !== WAKE_VIRTUE || isWorkDay(dateKey));

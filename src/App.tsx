@@ -40,6 +40,8 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWith
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "./firebase";
 import DayHeader from "./DayHeader";
+import SundayPlanner, { PLANNER_DISMISS_KEY } from "./SundayPlanner";
+import { localDateKey } from "./Hero";
 
 const getEstTodayString = (): string => {
   const d = new Date();
@@ -62,7 +64,17 @@ const safeReadJson = <T,>(key: string, fallback: T): T => {
 export default function App() {
   // --- STATE ---
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
+  const [plannerOpen, setPlannerOpen] = useState<boolean>(false);
+  const [dayTypeVersion, setDayTypeVersion] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<"overview" | "workout" | "review" | "hspu" | "life" | "streaks" | "settings">("overview");
+
+  useEffect(() => {
+    const today = getEstTodayString();
+    const isSunday = new Date().getDay() === 0;
+    if (activeTab === "review" && isSunday && localStorage.getItem(PLANNER_DISMISS_KEY) !== today) {
+      setPlannerOpen(true);
+    }
+  }, [activeTab]);
   
   // Initialize from the machine's local date so the weekly workout/day selection matches the user's local time settings.
   const todayDate = getEstTodayString();
@@ -387,7 +399,7 @@ export default function App() {
     for (let i = 0; i < 365; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split("T")[0];
+      const key = localDateKey(d);
       const log = dayProgress[key];
       
       if (log && log.virtues.includes(virtue)) {
@@ -419,7 +431,7 @@ export default function App() {
     for (let i = 0; i < 365; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split("T")[0];
+      const key = localDateKey(d);
       const log = dayProgress[key];
       
       // If we committed the vice, streak resets to 0.
@@ -711,7 +723,7 @@ export default function App() {
     for (let i = 0; i < 365; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split("T")[0];
+      const key = localDateKey(d);
       const log = dayProgress[key];
       if (log && log.virtues.length > 0) {
         streak++;
@@ -757,7 +769,7 @@ export default function App() {
     for (let i = 0; i < 365; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split("T")[0];
+      const key = localDateKey(d);
       const log = dayProgress[key];
       if (log && log.vices && log.vices.length > 0) {
         break;
@@ -1834,6 +1846,14 @@ export default function App() {
               transition={{ duration: 0.2 }}
               className="grid grid-cols-1 lg:grid-cols-2 gap-6"
             >
+              {new Date().getDay() === 0 && (
+                <button
+                  onClick={() => setPlannerOpen(true)}
+                  className="lg:col-span-2 w-full p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 font-semibold"
+                >
+                  Plan next week
+                </button>
+              )}
               {/* Morning Mindset Panel */}
               <div className={`bg-slate-900/40 rounded-2xl border border-slate-800 p-6 shadow-xl space-y-6 transition-all duration-200 ${isLocked ? "pointer-events-none opacity-60" : ""}`}>
                 <div className="flex items-center gap-2 mb-2 border-b border-slate-800 pb-3">
@@ -3265,6 +3285,12 @@ export default function App() {
         </div>
       </footer>
 
+      <SundayPlanner
+        open={plannerOpen}
+        onClose={() => setPlannerOpen(false)}
+        onSaved={() => setDayTypeVersion(v => v + 1)}
+        todayKey={getEstTodayString()}
+      />
     </div>
   );
 }
