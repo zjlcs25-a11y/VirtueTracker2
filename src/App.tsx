@@ -1976,9 +1976,9 @@ export default function App() {
 
                 {/* Q4 */}
                 <div className="space-y-3">
-                  <p className="text-sm font-medium text-slate-300">4. A situation that might stress me out...</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["Deadline", "Conflict", "Challenging Conversation"].map(opt => (
+                  <p className="text-sm font-medium text-slate-300">4. Something that has the potential to disrupt my progress...</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {["Conflict", "Low Will Power", "Low Motivation", "Temptation"].map(opt => (
                       <button
                         key={opt}
                         onClick={() => handleMindsetChange("morning", "stressor", opt)}
@@ -1997,8 +1997,8 @@ export default function App() {
                 {/* Q5 */}
                 <div className="space-y-3">
                   <p className="text-sm font-medium text-slate-300">5. ...and the way my best self would deal with that is...</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["CBT Journal", "Patience", "Talk to someone"].map(opt => (
+                  <div className="grid grid-cols-2 gap-2">
+                    {["CBT Journal", "Patience", "Talk to someone", "15 mins to pass"].map(opt => (
                       <button
                         key={opt}
                         onClick={() => handleMindsetChange("morning", "handling", opt)}
@@ -2038,7 +2038,7 @@ export default function App() {
                 <div className="space-y-3">
                   <p className="text-sm font-medium text-slate-300">7. One action I could take today to demonstrate excellence...</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {["Deep Work Session", "Create Something", "Physical Challenge", "Learn Something New"].map(opt => (
+                    {["Complete my virtues", "Physical Challenge", "Work Commitment", "Discipline"].map(opt => (
                       <button
                         key={opt}
                         onClick={() => handleMindsetChange("morning", "excellence", opt)}
@@ -2058,7 +2058,7 @@ export default function App() {
                 <div className="space-y-3">
                   <p className="text-sm font-medium text-slate-300">8. One thing I could do today that is a little outside of my comfort zone is to...</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {["Set a Boundary", "Go somewhere new", "Test a Boundary", "One Travel Idea"].map(opt => (
+                    {["Show up", "Go somewhere new", "Workout", "No Media Day"].map(opt => (
                       <button
                         key={opt}
                         onClick={() => handleMindsetChange("morning", "comfortZone", opt)}
