@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Sunrise, Sparkles, Shirt, Coffee, Car, Briefcase, Dumbbell, Moon, BookOpen, PenLine, UtensilsCrossed, Droplets, Footprints, Check } from "lucide-react";
+import { Sunrise, Sparkles, Shirt, Coffee, Car, Briefcase, Dumbbell, Moon, BookOpen, PenLine, UtensilsCrossed, Droplets, Footprints, Check, FileText } from "lucide-react";
+import { READING_PLAN } from "./readingPlan";
 import { getDayType, DayType } from "./Hero";
 
 const QUOTES: { text: string; source: string }[] = [
@@ -60,6 +61,15 @@ const writeDone = (dateKey: string, ids: string[]) => {
 
 const greetingForHour = (h: number) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
 
+// Day 1 is January 1, clamped to 365 so leap years stay on the plan.
+const planDayFor = (key: string): number => {
+  const [y, m, d] = key.split("-").map(Number);
+  const start = new Date(y, 0, 1);
+  const cur = new Date(y, m - 1, d);
+  const n = Math.round((cur.getTime() - start.getTime()) / 86400000) + 1;
+  return Math.min(365, Math.max(1, n));
+};
+
 const dayOfYear = (d: Date) => {
   const start = new Date(d.getFullYear(), 0, 0);
   return Math.floor((d.getTime() - start.getTime()) / 86400000);
@@ -94,6 +104,38 @@ export default function DayHeader({ todayKey }: { todayKey: string }) {
           <p className="text-slate-200 italic leading-relaxed">“{quote.text}”</p>
           <footer className="text-xs text-slate-500 mt-2 font-mono">{quote.source}</footer>
         </blockquote>
+
+        {/* Daily readings from the Bible in a Year plan */}
+        {(() => {
+          const planDay = planDayFor(todayKey);
+          const reading = READING_PLAN.find(r => r.day === planDay);
+          if (!reading) return null;
+          return (
+            <div className="mt-6 pt-5 border-t border-slate-800">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-xs uppercase tracking-widest text-emerald-400/80 font-mono">Today's readings</p>
+                <p className="text-xs text-slate-500 font-mono">Day {planDay} of 365</p>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">{reading.period}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li className="flex gap-3"><span className="w-24 shrink-0 text-slate-500">First reading</span><span className="text-slate-100 font-medium">{reading.first}</span></li>
+                {reading.second && (
+                  <li className="flex gap-3"><span className="w-24 shrink-0 text-slate-500">Second reading</span><span className="text-slate-100 font-medium">{reading.second}</span></li>
+                )}
+                <li className="flex gap-3"><span className="w-24 shrink-0 text-slate-500">Psalm / Wisdom</span><span className="text-slate-100 font-medium">{reading.psalm}</span></li>
+              </ul>
+              <a
+                href="./bible-in-a-year-reading-plan.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-200 hover:border-emerald-500/50 transition"
+              >
+                <FileText className="w-4 h-4" />
+                Open full 365-day reading plan
+              </a>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Actionable schedule: tapping a step fills the green streak down the left */}
