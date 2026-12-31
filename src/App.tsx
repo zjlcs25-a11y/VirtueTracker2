@@ -32,7 +32,9 @@ import {
   Sliders,
   Unlock,
   AlertTriangle,
-  AlertOctagon
+  AlertOctagon,
+  Target,
+  Activity
 } from "lucide-react";
 import { VIRTUES, VICES, DEFAULT_WORKOUTS, HSPU_LEVELS, MILESTONES, INITIAL_MINDSET_REVIEW } from "./data";
 import { DailyLog, DayProgress, WorkoutDay, HspuLog, DayMindsetReviews, WholeLifeScores, Exercise, MindsetReview } from "./types";
@@ -40,6 +42,8 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWith
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "./firebase";
 import DayHeader from "./DayHeader";
+import GoalsView from "./GoalsView";
+import HealthTab from "./HealthTab";
 import SundayPlanner, { PLANNER_DISMISS_KEY } from "./SundayPlanner";
 import { localDateKey, getDayType } from "./Hero";
 
@@ -69,7 +73,7 @@ export default function App() {
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [plannerOpen, setPlannerOpen] = useState<boolean>(false);
   const [dayTypeVersion, setDayTypeVersion] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<"overview" | "workout" | "review" | "hspu" | "life" | "streaks" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"goals" | "overview" | "workout" | "health" | "review" | "hspu" | "life" | "streaks" | "settings">("overview");
 
   useEffect(() => {
     const today = getEstTodayString();
@@ -1266,6 +1270,18 @@ export default function App() {
       <div className="bg-slate-900/40 py-3 border-b border-slate-800 px-4">
         <div className="max-w-7xl mx-auto flex flex-wrap gap-2 justify-center sm:justify-start">
           <button
+            onClick={() => setActiveTab("goals")}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition duration-200 flex items-center gap-2 border ${
+              activeTab === "goals"
+                ? "bg-slate-800 border-slate-700 text-white shadow-md shadow-slate-950/20"
+                : "bg-slate-900/30 border-slate-800/80 hover:border-slate-750 text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+            }`}
+          >
+            <Target className="w-4 h-4 text-amber-400" />
+            Goals
+          </button>
+
+          <button
             onClick={() => setActiveTab("overview")}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition duration-200 flex items-center gap-2 border ${
               activeTab === "overview" 
@@ -1287,6 +1303,18 @@ export default function App() {
           >
             <Dumbbell className="w-4 h-4 text-emerald-400" />
             10-Week Mass
+          </button>
+
+          <button
+            onClick={() => setActiveTab("health")}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition duration-200 flex items-center gap-2 border ${
+              activeTab === "health"
+                ? "bg-slate-800 border-slate-700 text-white shadow-md shadow-slate-950/20"
+                : "bg-slate-900/30 border-slate-800/80 hover:border-slate-750 text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+            }`}
+          >
+            <Activity className="w-4 h-4 text-rose-400" />
+            Health
           </button>
 
           <button
@@ -1380,6 +1408,9 @@ export default function App() {
         <AnimatePresence mode="wait">
           
           {/* TAB 1: DAILY OVERVIEW (CALENDAR) */}
+          {activeTab === "goals" && <GoalsView />}
+          {activeTab === "health" && <HealthTab />}
+
           {activeTab === "overview" && (
             <motion.div
               key="overview"
@@ -1390,7 +1421,7 @@ export default function App() {
               className="space-y-6"
             >
               {/* Greeting, quote, and today's schedule */}
-              <DayHeader todayKey={getEstTodayString()} />
+              <DayHeader todayKey={getEstTodayString()} dayProgress={dayProgress} />
 
               <button
                 onClick={() => setShowCalendar(v => !v)}

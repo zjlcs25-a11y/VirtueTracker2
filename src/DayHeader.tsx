@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Sunrise, Sparkles, Shirt, Coffee, Car, Briefcase, Dumbbell, Moon, BookOpen, PenLine, UtensilsCrossed, Droplets, Footprints, Check, FileText } from "lucide-react";
 import { READING_PLAN } from "./readingPlan";
 import { getDayType, DayType } from "./Hero";
+import { itemsFor, readDone, writeDone } from "./scheduleItems";
+import DayRecap from "./DayRecap";
+import { DayProgress } from "./types";
 
 const QUOTES: { text: string; source: string }[] = [
   { text: "Be still, and know that I am God.", source: "Psalm 46:10" },
@@ -16,49 +19,6 @@ const QUOTES: { text: string; source: string }[] = [
 ];
 
 const NAME = "Chris";
-const DONE_KEY = "vt_schedule_done";
-
-type Item = { id: string; time: string; title: string; icon: any };
-
-const MORNING: Item[] = [
-  { id: "wake", time: "5:00 – 5:30 AM", title: "Wake up", icon: Sunrise },
-  { id: "prayer", time: "Morning", title: "Morning prayers", icon: Sparkles },
-  { id: "ready", time: "Morning", title: "Get ready for the day", icon: Shirt },
-  { id: "breakfast", time: "Breakfast", title: "Yogurt with Grape-Nuts, a protein shake, or breakfast at First Watch", icon: Coffee },
-  { id: "leave", time: "5:30 – 7:00 AM", title: "Leave for work", icon: Car },
-  { id: "work", time: "Until 3:00 PM", title: "Work at First Watch", icon: Briefcase },
-  { id: "gym", time: "By 3:30 PM", title: "Gym", icon: Dumbbell },
-];
-
-const EVENING: Item[] = [
-  { id: "read", time: "Evening", title: "Read for 30 minutes", icon: BookOpen },
-  { id: "journal", time: "Evening", title: "Journal", icon: PenLine },
-  { id: "dinner", time: "Evening", title: "Eat dinner", icon: UtensilsCrossed },
-  { id: "skincare", time: "Evening", title: "Skincare routine", icon: Droplets },
-];
-
-const itemsFor = (type: DayType): Item[] => {
-  if (type === "work") return [...MORNING, ...EVENING];
-  if (type === "off") return [{ id: "walk", time: "Anytime", title: "Walk outside at an easy pace", icon: Footprints }, ...EVENING];
-  return [{ id: "sabbath", time: "All day", title: "Sabbath: worship, rest, and family", icon: Moon }, ...EVENING];
-};
-
-const readDone = (dateKey: string): string[] => {
-  try {
-    const all = JSON.parse(localStorage.getItem(DONE_KEY) || "{}") as Record<string, string[]>;
-    return all[dateKey] ?? [];
-  } catch {
-    return [];
-  }
-};
-
-const writeDone = (dateKey: string, ids: string[]) => {
-  let all: Record<string, string[]> = {};
-  try { all = JSON.parse(localStorage.getItem(DONE_KEY) || "{}"); } catch { /* start fresh */ }
-  all[dateKey] = ids;
-  localStorage.setItem(DONE_KEY, JSON.stringify(all));
-};
-
 const greetingForHour = (h: number) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
 
 // Day 1 is January 1, clamped to 365 so leap years stay on the plan.
@@ -75,7 +35,7 @@ const dayOfYear = (d: Date) => {
   return Math.floor((d.getTime() - start.getTime()) / 86400000);
 };
 
-export default function DayHeader({ todayKey }: { todayKey: string }) {
+export default function DayHeader({ todayKey, dayProgress }: { todayKey: string; dayProgress: DayProgress }) {
   const [, setTick] = useState(0);
   const now = new Date();
   const greeting = greetingForHour(now.getHours());
@@ -137,6 +97,9 @@ export default function DayHeader({ todayKey }: { todayKey: string }) {
           );
         })()}
       </div>
+
+      {/* Yesterday recap */}
+      <DayRecap dayProgress={dayProgress} todayKey={todayKey} />
 
       {/* Actionable schedule: tapping a step fills the green streak down the left */}
       <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-6 shadow-xl">
